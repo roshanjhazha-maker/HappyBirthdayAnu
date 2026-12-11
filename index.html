@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday, Dear Pyari Anamika (Anu)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #120612;
+            --bg-glow: #3b0d2c;
+            --card-cream: #fffaf5;
+            --card-gold: #d4af37;
+            --card-rose: #b73258;
+            --text-dark: #2c1620;
+            --card-width: 340px;
+            --card-height: 560px; /* Long vertical luxury card ratio */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            background: radial-gradient(circle at center, var(--bg-glow) 0%, var(--bg-dark) 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Montserrat', sans-serif;
+            color: white;
+            user-select: none;
+        }
+
+        /* Ambient Video-like Particle Canvas */
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Top Music & Auto-Play Controls */
+        .controls-bar {
+            position: fixed;
+            top: 20px;
+            z-index: 20;
+            display: flex;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 8px 18px;
+            border-radius: 30px;
+            border: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .btn {
+            background: transparent;
+            border: none;
+            color: #fff;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 0.3s ease, transform 0.2s ease;
+        }
+
+        .btn:hover {
+            color: var(--card-gold);
+            transform: scale(1.05);
+        }
+
+        /* 3D Stage for the Folding Card */
+        .stage {
+            position: relative;
+            z-index: 10;
+            width: var(--card-width);
+            height: var(--card-height);
+            perspective: 1800px;
+            transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        /* Shift book right when open so the spread stays centered */
+        .stage.is-open {
+            transform: translateX(calc(var(--card-width) / 2));
+        }
+
+        .book {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        /* Individual Folding Leaves (Each has a Front and Back) */
+        .leaf {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 1.2s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+            border-radius: 6px 18px 18px 6px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+        }
+
+        .leaf.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* Front and Back Faces of Each Page */
+        .face {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 6px 18px 18px 6px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px;
+            background: var(--card-cream);
+            color: var(--text-dark);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+        }
+
+        /* Inner gold frame border */
+        .face::after {
+            content: '';
+            position: absolute;
+            inset: 10px;
+            border: 1.5px solid var(--card-gold);
+            border-radius: 4px 12px 12px 4px;
+            pointer-events: none;
+        }
+
+        /* Spine shadow gradient for realistic 3D depth */
+        .face.front::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; bottom: 0; width: 25px;
+            background: linear-gradient(to right, rgba(0,0,0,0.18), transparent);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .face.back {
+            transform: rotateY(180deg);
+            border-radius: 18px 6px 6px 18px;
+        }
+
+        .face.back::after {
+            border-radius: 12px 4px 4px 12px;
+        }
+
+        .face.back::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0; width: 25px;
+            background: linear-gradient(to left, rgba(0,0,0,0.18), transparent);
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* Front Cover Styling */
+        .cover-front {
+            background: linear-gradient(145deg, #591130 0%, #2a0616 100%);
+            color: var(--card-gold);
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .cover-title {
+            font-family: 'Great Vibes', cursive;
+            font-size: 3.1rem;
+            line-height: 1.1;
+            margin-bottom: 12px;
+            text-shadow: 0 4px 15px rgba(212, 175, 55, 0.4);
+            animation: shimmerText 3s infinite alternate;
+        }
+
+        .cover-subtitle {
+            font-family: 'Cinzel', serif;
+            font-size: 0.88rem;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: #f7e7ce;
+            margin-bottom: 28px;
+        }
+
+        .tap-hint {
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            padding: 8px 16px;
+            border-radius: 20px;
+            animation: pulse 2s infinite;
+        }
+
+        /* Photo Frame Styling inside Pages */
+        .photo-frame {
+            width: 100%;
+            height: 245px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 3px solid #fff;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            position: relative;
+            background: #eee;
+        }
+
+        .photo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 6s ease;
+        }
+
+        /* Subtle Ken Burns video zoom effect when page is visible */
+        .leaf.flipped .face.back img,
+        .leaf:not(.flipped) .face.front img {
+            transform: scale(1.08);
+        }
+
+        .page-heading {
+            font-family: 'Great Vibes', cursive;
+            font-size: 2.05rem;
+            color: var(--card-rose);
+            text-align: center;
+            margin-top: 6px;
+        }
+
+        .page-text {
+            font-size: 0.83rem;
+            line-height: 1.52;
+            text-align: center;
+            color: #4a2c38;
+            padding: 0 6px;
+        }
+
+        .page-number {
+            font-family: 'Cinzel', serif;
+            font-size: 0.7rem;
+            color: var(--card-gold);
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        /* Back Cover Styling */
+        .cover-back {
+            background: linear-gradient(145deg, #2a0616 0%, #591130 100%);
+            color: #f7e7ce;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Navigation Footer */
+        .nav-hint {
+            position: fixed;
+            bottom: 22px;
+            z-index: 20;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.75);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: rgba(212, 175, 55, 0.2);
+            border: 1px solid var(--card-gold);
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: var(--card-gold);
+            color: #120612;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; transform: scale(0.98); }
+            50% { opacity: 1; transform: scale(1.03); }
+        }
+
+        @keyframes shimmerText {
+            0% { text-shadow: 0 0 10px rgba(212, 175, 55, 0.3); }
+            100% { text-shadow: 0 0 25px rgba(212, 175, 55, 0.9); }
+        }
+
+        /* Responsive scaling for smaller mobile screens */
+        @media (max-width: 768px) {
+            :root {
+                --card-width: 44vw;
+                --card-height: 70vh;
+            }
+            .cover-title { font-size: 2.1rem; }
+            .page-heading { font-size: 1.5rem; }
+            .photo-frame { height: 42%; }
+            .page-text { font-size: 0.72rem; line-height: 1.4; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Animated Video Canvas -->
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Audio Element (Optional: Replace src with your own MP3 file path) -->
+    <!-- <audio id="bgMusic" loop src="your-romantic-song.mp3"></audio> -->
+
+    <!-- Top Controls -->
+    <div class="controls-bar">
+        <button class="btn" id="musicBtn" onclick="toggleMusic()">🎵 Play Birthday Music</button>
+        <span style="opacity:0.3">|</span>
+        <button class="btn" id="autoPlayBtn" onclick="toggleAutoPlay()">🎬 Auto-Play Story</button>
+    </div>
+
+    <!-- 3D Folding Card Stage -->
+    <div class="stage" id="stage">
+        <div class="book" id="book">
+
+            <!-- LEAF 1: Front Cover & Inside Left Page 1 -->
+            <div class="leaf" id="leaf1" style="z-index: 3;" onclick="flipLeaf(1)">
+                <!-- FRONT COVER -->
+                <div class="face front cover-front">
+                    <div style="font-size: 2.3rem; margin-bottom: 10px;">🌸🎂❤️</div>
+                    <h1 class="cover-title">Happy Birthday<br>Dear Pyari Anamika</h1>
+                    <p class="cover-subtitle">12 December • Best Friends Forever • Anu</p>
+                    <div class="tap-hint">Tap Card to Open at 12:00 AM</div>
+                </div>
+
+                <!-- PAGE 1 (Inside Left) -->
+                <div class="face back">
+                    <div class="photo-frame">
+                        <!-- REPLACE PHOTO 1 BELOW -->
+                        <img src="https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=600&q=80" alt="12 December Midnight Wish">
+                    </div>
+                    <h2 class="page-heading">Waiting Till 12:00 AM</h2>
+                    <p class="page-text">
+                        12 December is such a special day, and just like every year, I waited right up to 12:00 AM to wish you. Words cannot explain what you mean to me :))
+                    </p>
+                    <div class="page-number">01</div>
+                </div>
+            </div>
+
+            <!-- LEAF 2: Inside Right Page 2 & Inside Left Page 3 -->
+            <div class="leaf" id="leaf2" style="z-index: 2;" onclick="flipLeaf(2)">
+                <!-- PAGE 2 (Inside Right) -->
+                <div class="face front">
+                    <div class="photo-frame">
+                        <!-- REPLACE PHOTO 2 BELOW -->
+                        <img src="https://images.unsplash.com/photo-1522673607200-164d1b6ce486?auto=format&fit=crop&w=600&q=80" alt="Best Friends Forever">
+                    </div>
+                    <h2 class="page-heading">Best Friends Forever</h2>
+                    <p class="page-text">
+                        Wishing you endless happiness and that every dream and goal of yours comes true. Even if we are far apart, I am always with you no matter what—Anu ❤️
+                    </p>
+                    <div class="page-number">02</div>
+                </div>
+
+                <!-- PAGE 3 (Next Spread Left) -->
+                <div class="face back">
+                    <div class="photo-frame">
+                        <!-- REPLACE PHOTO 3 BELOW -->
+                        <img src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80" alt="Divine Blessings & Exams">
+                    </div>
+                    <h2 class="page-heading">Prayers & Today's Exam</h2>
+                    <p class="page-text">
+                        Praying to Mata Janaki, Shree Radha Krishna, and Maa Bhagwati to always be with you. All the best for all your exams—and especially today's exam!
+                    </p>
+                    <div class="page-number">03</div>
+                </div>
+            </div>
+
+            <!-- LEAF 3: Final Wish Page 4 & Back Cover -->
+            <div class="leaf" id="leaf3" style="z-index: 1;" onclick="flipLeaf(3)">
+                <!-- PAGE 4 (Next Spread Right) -->
+                <div class="face front">
+                    <div class="photo-frame">
+                        <!-- REPLACE PHOTO 4 BELOW -->
+                        <img src="https://images.unsplash.com/photo-1494774157365-9e04c6720e47?auto=format&fit=crop&w=600&q=80" alt="Small Flipkart Gift">
+                    </div>
+                    <h2 class="page-heading">My Wishes & Small Gift</h2>
+                    <p class="page-text">
+                        No big gift—just my best wishes always with you. Hope you received a small Flipkart virtual voucher to buy whatever you like and enjoy your day!
+                    </p>
+                    <div class="page-number">04</div>
+                </div>
+
+                <!-- BACK COVER -->
+                <div class="face back cover-back">
+                    <div style="font-size: 2.3rem; margin-bottom: 15px;">🙏✨❤️</div>
+                    <h2 class="cover-title" style="font-size: 2.5rem;">Always With You, Anu</h2>
+                    <p class="page-text" style="color: #f7e7ce; margin-top: 10px;">
+                        Best friends forever, praying for your happiness, dreams, and exams always. — Roshan
+                    </p>
+                    <div class="tap-hint" style="margin-top: 28px;">Tap to Replay</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div class="nav-hint">
+        <button class="nav-btn" onclick="prevPage()">← Previous</button>
+        <span id="pageIndicator">Front Cover</span>
+        <button class="nav-btn" onclick="nextPage()">Next →</button>
+    </div>
+
+    <script>
+        /* =========================================
+           1. 3D FOLDING CARD LOGIC
+           ========================================= */
+        let currentLeaf = 0; // 0 = closed, 1 = spread 1, 2 = spread 2, 3 = back cover
+        const totalLeaves = 3;
+        const stage = document.getElementById('stage');
+        const pageIndicator = document.getElementById('pageIndicator');
+        const labels = ["Front Cover", "Pages 1 & 2", "Pages 3 & 4", "Back Cover"];
+
+        function updateCardState() {
+            // Center the book when open, center cover when closed
+            if (currentLeaf === 0) {
+                stage.classList.remove('is-open');
+            } else if (currentLeaf === totalLeaves) {
+                stage.style.transform = `translateX(var(--card-width))`;
+            } else {
+                stage.style.transform = '';
+                stage.classList.add('is-open');
+            }
+
+            // Manage z-index stacking smoothly during 3D rotation
+            for (let i = 1; i <= totalLeaves; i++) {
+                const leaf = document.getElementById(`leaf${i}`);
+                if (i <= currentLeaf) {
+                    leaf.classList.add('flipped');
+                    setTimeout(() => { leaf.style.zIndex = i; }, 300);
+                } else {
+                    leaf.classList.remove('flipped');
+                    setTimeout(() => { leaf.style.zIndex = totalLeaves - i + 1; }, 300);
+                }
+            }
+            pageIndicator.textContent = labels[currentLeaf];
+        }
+
+        function flipLeaf(leafNum) {
+            if (!isPlayingMusic) startMusic(); // Auto-start music on first interaction
+
+            if (currentLeaf === leafNum - 1) {
+                currentLeaf = leafNum;
+            } else if (currentLeaf === leafNum) {
+                currentLeaf = leafNum - 1;
+            } else if (currentLeaf === totalLeaves && leafNum === totalLeaves) {
+                // Reset to front cover when clicking back cover
+                currentLeaf = 0;
+            }
+            updateCardState();
+            burstHearts();
+        }
+
+        function nextPage() {
+            if (!isPlayingMusic) startMusic();
+            currentLeaf = (currentLeaf < totalLeaves) ? currentLeaf + 1 : 0;
+            updateCardState();
+            burstHearts();
+        }
+
+        function prevPage() {
+            if (currentLeaf > 0) {
+                currentLeaf--;
+                updateCardState();
+            }
+        }
+
+        /* =========================================
+           2. VIDEO-STYLE AUTO-PLAY MODE
+           ========================================= */
+        let autoPlayInterval = null;
+        function toggleAutoPlay() {
+            const btn = document.getElementById('autoPlayBtn');
+            if (autoPlayInterval) {
+                clearInterval(autoPlayInterval);
+                autoPlayInterval = null;
+                btn.innerHTML = "🎬 Auto-Play Story";
+            } else {
+                if (!isPlayingMusic) startMusic();
+                nextPage();
+                autoPlayInterval = setInterval(() => {
+                    nextPage();
+                    if (currentLeaf === 0) {
+                        clearInterval(autoPlayInterval);
+                        autoPlayInterval = null;
+                        btn.innerHTML = "🎬 Auto-Play Story";
+                    }
+                }, 4500); // Turns page every 4.5 seconds
+                btn.innerHTML = "⏸ Pause Story";
+            }
+        }
+
+        /* =========================================
+           3. BUILT-IN MUSIC BOX MELODY (NO EXTERNAL FILE NEEDED)
+           ========================================= */
+        let audioCtx = null;
+        let isPlayingMusic = false;
+        let melodyTimeout = null;
+
+        // "Happy Birthday" melody notes (Frequency in Hz, Duration in seconds)
+        const song = [
+            { f: 261.63, d: 0.35 }, { f: 261.63, d: 0.25 }, { f: 293.66, d: 0.6 }, { f: 261.63, d: 0.6 }, { f: 349.23, d: 0.6 }, { f: 329.63, d: 1.1 },
+            { f: 261.63, d: 0.35 }, { f: 261.63, d: 0.25 }, { f: 293.66, d: 0.6 }, { f: 261.63, d: 0.6 }, { f: 392.00, d: 0.6 }, { f: 349.23, d: 1.1 },
+            { f: 261.63, d: 0.35 }, { f: 261.63, d: 0.25 }, { f: 523.25, d: 0.6 }, { f: 440.00, d: 0.6 }, { f: 349.23, d: 0.6 }, { f: 329.63, d: 0.6 }, { f: 293.66, d: 1.1 },
+            { f: 466.16, d: 0.35 }, { f: 466.16, d: 0.25 }, { f: 440.00, d: 0.6 }, { f: 349.23, d: 0.6 }, { f: 392.00, d: 0.6 }, { f: 349.23, d: 1.3 }
+        ];
+
+        function playNote(freq, duration) {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sine'; // Soft music-box bell tone
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.15, audioCtx.currentTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration + 0.4);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration + 0.45);
+        }
+
+        function loopMelody(index = 0) {
+            if (!isPlayingMusic) return;
+            const note = song[index];
+            playNote(note.f, note.d);
+            const nextIndex = (index + 1) % song.length;
+            const pause = nextIndex === 0 ? 1500 : note.d * 1000 + 80;
+            melodyTimeout = setTimeout(() => loopMelody(nextIndex), pause);
+        }
+
+        function startMusic() {
+            // If you uncommented the <audio> tag above, use that instead:
+            const customAudio = document.getElementById('bgMusic');
+            if (customAudio) {
+                customAudio.play();
+            } else {
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                isPlayingMusic = true;
+                loopMelody(0);
+            }
+            isPlayingMusic = true;
+            document.getElementById('musicBtn').innerHTML = "🔊 Music Playing";
+        }
+
+        function stopMusic() {
+            const customAudio = document.getElementById('bgMusic');
+            if (customAudio) customAudio.pause();
+            isPlayingMusic = false;
+            clearTimeout(melodyTimeout);
+            document.getElementById('musicBtn').innerHTML = "🎵 Play Birthday Music";
+        }
+
+        function toggleMusic() {
+            isPlayingMusic ? stopMusic() : startMusic();
+        }
+
+        /* =========================================
+           4. AMBIENT VIDEO CANVAS (GOLD DUST & HEARTS)
+           ========================================= */
+        const canvas = document.getElementById('bgCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor(isBurst = false) {
+                this.reset(isBurst);
+            }
+            reset(isBurst = false) {
+                this.x = isBurst ? canvas.width / 2 : Math.random() * canvas.width;
+                this.y = isBurst ? canvas.height / 2 : canvas.height + 20;
+                this.size = Math.random() * 6 + 3;
+                this.speedY = isBurst ? (Math.random() - 0.5) * 6 : -(Math.random() * 1.2 + 0.4);
+                this.speedX = isBurst ? (Math.random() - 0.5) * 6 : (Math.random() - 0.5) * 0.8;
+                this.alpha = Math.random() * 0.6 + 0.3;
+                this.isHeart = Math.random() > 0.45;
+                this.color = this.isHeart ? '#ff6b9d' : '#ffd700';
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.alpha -= 0.0018;
+                if (this.alpha <= 0 || this.y < -20) {
+                    this.reset(false);
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+
+                if (this.isHeart) {
+                    const s = this.size;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y);
+                    ctx.bezierCurveTo(this.x - s, this.y - s, this.x - s * 1.5, this.y + s / 2, this.x, this.y + s * 1.5);
+                    ctx.bezierCurveTo(this.x + s * 1.5, this.y + s / 2, this.x + s, this.y - s, this.x, this.y);
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        for (let i = 0; i < 65; i++) {
+            const p = new Particle();
+            p.y = Math.random() * canvas.height;
+            particles.push(p);
+        }
+
+        function burstHearts() {
+            for (let i = 0; i < 18; i++) {
+                particles.push(new Particle(true));
+            }
+            if (particles.length > 130) particles.splice(0, 18);
+        }
+
+        function animateCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateCanvas);
+        }
+        animateCanvas();
+    </script>
+</body>
+</html>
